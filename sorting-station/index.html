@@ -90,6 +90,7 @@
   .control:disabled { opacity: .43; }
   .sound-indicator { display: inline-block; width: 8px; height: 8px; border: 1px solid #8174a6; border-radius: 50%; margin-left: 5px; vertical-align: 1px; }
   [aria-pressed="true"] .sound-indicator { background: var(--accent); border-color: var(--accent); }
+  #music-description { margin-top: 8px; font-size: .8125rem; }
   .modebar {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -316,6 +317,7 @@
     box-shadow: inset 0 0 0 2px #4a1d0f50, 0 3px 7px #5b302c2b;
   }
   .rack-heading h2 { color: #fff3dd; text-shadow: 0 1px #3e180c, 1px 2px #3e180c; }
+  .rack-heading h2 { white-space: nowrap; }
   .rack-section button:focus-visible { outline-color: #fff1c0; }
   .rack-actions { display: flex; gap: 5px; }
   .rack-bay[data-dual="true"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 6px; }
@@ -508,6 +510,18 @@
   }
   .profile-settings :is(input, select):focus-visible, .stage-form :is(input, select):focus-visible { outline: 2px solid #4236a0; outline-offset: 2px; }
   .stage-form label + label { margin-top: 10px; }
+  .difficulty-method { margin: 8px 0; font-size: .8125rem; }
+  #difficulty h3 { margin: 0; font-size: .95rem; }
+  .difficulty-table { width: 100%; border-collapse: collapse; text-align: left; margin: 10px 0 13px; font-size: .8125rem; }
+  .difficulty-table :is(th, td) { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  .difficulty-table :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; }
+  .difficulty-table tbody th { font-weight: 600; }
+  .difficulty-table tr:first-child td { color: #503987; font-size: 1rem; font-weight: 850; }
+  .difficulty-table thead th { font-size: .75rem; }
+  .difficulty-table tbody th { white-space: normal; }
+  .sample-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 7px; }
+  .sample-list .control { min-height: 44px; padding: 4px; white-space: normal; }
+  .sample-list small { display: block; font-size: .75rem; color: var(--muted); }
   .profile-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; margin-top: 9px; }
   .profile-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 11px; }
   .profile-feedback { font-size: .875rem; margin-top: 6px; }
@@ -517,7 +531,8 @@
   @media (max-width: 630px) {
     .machine[data-dense="true"] { display:flex; flex-direction:column; max-height: calc(100dvh - 134px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
     .machine[data-dense="true"] > :not(.lanes) { flex: 0 0 auto; }
-    .machine[data-dense="true"] .lanes { flex: 1 1 auto; }
+    .machine[data-dense="true"] .lanes { flex: 1 1 auto; min-height: 56px; }
+    .machine[data-dense="true"]:not([data-mode="shift"]) { --remaining-width: 35px; }
 
     .screen {
       width: min(500px, 100% - 24px);
@@ -548,6 +563,9 @@
     .brand { gap: 6px; }
     .brand-mark { width: 30px; height: 30px; padding: 6px; }
     .rack-actions .control { padding-inline: 7px; }
+    .rack-head, .rack-heading { gap: 5px; }
+    .rack-actions { gap: 4px; }
+    .capacity { padding-inline: 5px; }
   }
   @media (max-width: 630px) and (max-height: 650px) {
     .screen { padding-top: max(8px, env(safe-area-inset-top)); }
@@ -665,9 +683,33 @@
     </select></label>
     <div class="result-actions">
       <button class="action primary" type="submit">开始测试</button>
+      <button class="action" id="open-difficulty" type="button">难度测试</button>
       <button class="action" id="stage-return" type="button" hidden>返回闯关</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="difficulty" aria-labelledby="difficulty-title">
+  <div class="dialog-head">
+    <h2 id="difficulty-title">传送带难度测试</h2>
+    <form method="dialog"><button class="control dialog-close" aria-label="关闭难度测试">×</button></form>
+  </div>
+  <div class="stage-form">
+    <label>样题规模<select id="difficulty-scale">
+      <option value="small">4 种零件 · 8 对</option>
+      <option value="medium" selected>6 种零件 · 14 对</option>
+      <option value="large">8 种零件 · 26 对</option>
+      <option value="late">15 种零件 · 100 对</option>
+    </select></label>
+  </div>
+  <p class="difficulty-method">同一批零件，暂存架 3 格。贪心脚本能配就配，预览脚本会看当前和下一步。</p>
+  <p id="difficulty-trials" class="difficulty-method" role="status"></p>
+  <table class="difficulty-table" aria-label="贪心策略对照">
+    <thead><tr><th scope="col">指标</th><th scope="col">4 带常开</th><th scope="col">8 带常开</th><th scope="col">8 带分批</th></tr></thead>
+    <tbody id="difficulty-rows"></tbody>
+  </table>
+  <h3>试玩样关</h3>
+  <div class="sample-list" id="difficulty-samples"></div>
 </dialog>
 
 <dialog id="help" aria-labelledby="help-title">
@@ -684,7 +726,9 @@
   <div class="result-actions">
     <button class="action primary" id="replay-tutorial" type="button">重看带教</button>
     <button class="control" id="sound" type="button" aria-pressed="false">音效<span class="sound-indicator" aria-hidden="true"></span></button>
+    <button class="control" id="music" type="button" aria-describedby="music-description">音乐<span class="sound-indicator" aria-hidden="true"></span></button>
   </div>
+  <p id="music-description" hidden></p>
 </dialog>
 
 <dialog id="leaderboard" aria-labelledby="rank-title">
@@ -735,8 +779,30 @@
   </div>
 </dialog>
 
+<script id="bgm-tracks" type="application/json">
+[
+  {
+    "title": "晨班轻拍",
+    "seconds": 36.9230625,
+    "audio": "audio/morning-tap.mp3"
+  },
+  {
+    "title": "传送带散步",
+    "seconds": 34.28571875,
+    "audio": "audio/belt-walk.mp3"
+  },
+  {
+    "title": "夜班微光",
+    "seconds": 42.66665625,
+    "audio": "audio/night-glow.mp3"
+  }
+]
+</script>
 <script>
   "use strict";
+
+  const musicTracks = JSON.parse(document.getElementById("bgm-tracks").textContent);
+  const musicPreferenceKey = "sorting-station.music.v1";
 
   const parts = [
     { name: "珊瑚齿轮", shape: "gear",    light: "#ffe0c7", face: "#ee7954", dark: "#a7492e", line: "#5c302d" },
@@ -831,13 +897,14 @@
 
   function stageScale(stage) {
     const band = Math.floor((stage - 1) / 3);
-    if (stage < 52) {
+    if (stage < 94) {
       return {
-        laneCount: Math.min(8, 3 + Math.floor((stage - 1) / 8)),
+        laneCount: Math.min(5, 3 + Math.floor((stage - 1) / 8)),
         typeCount: Math.min(15, 4 + band),
-        pairCount: Math.min(100, 8 + 6 * band)
+        pairCount: 8 + 3 * band
       };
     }
+    if (stage < 97) return { laneCount: 8, typeCount: 15, pairCount: 100 };
     const random = stageRandom(stage, 0x7de99241);
     return {
       laneCount: 8 + Math.floor(random() * 3),
@@ -870,19 +937,45 @@
     }));
   }
 
-  function generateDispatch(stage, requestedMode = "") {
+  function chooseDispatchLane(counts, available, partnerLane, crossChance, random) {
+    const smallestLane = Math.min(...available.map(lane => counts[lane]));
+    let choices = available.filter(lane => counts[lane] <= smallestLane + 2);
+    if (partnerLane !== undefined && choices.length > 1 && random() < crossChance) {
+      choices = choices.filter(lane => lane !== partnerLane);
+    }
+    return choices[Math.floor(random() * choices.length)];
+  }
+
+  function crossLaneChance(stage) {
+    return .45 + .48 * stage / (stage + 14);
+  }
+
+  function planBatches(laneCount, pairCount) {
+    if (laneCount <= 5) return undefined;
+    return Array.from({ length: 3 }, (_, index) => ({
+      lanes: Array.from({ length: laneCount }, (_, lane) => lane).filter(lane => Math.floor(lane * 3 / laneCount) === index),
+      end: 2 * Math.floor(pairCount * (index + 1) / 3)
+    }));
+  }
+
+  function activeBatch(batches, heads, queues) {
+    return batches?.find(batch => batch.lanes.some(lane => heads[lane] < queues[lane].length));
+  }
+
+  function generateDispatch(stage, requestedMode = "", scale = stageScale(stage)) {
     const modeOptions = [...modeNames.keys()];
     const mode = modeNames.has(requestedMode) ? requestedMode : stage === 1 ? "standard"
       : modeOptions[Math.floor(stageRandom(stage, 0xc4a68e71)() * modeOptions.length)];
-    const { laneCount, typeCount, pairCount } = stageScale(stage);
+    const { laneCount, typeCount, pairCount } = scale;
+    const batches = planBatches(laneCount, pairCount);
     const random = stageRandom(stage, 0xf1ac27d0);
     const loopLane = mode === "loop" ? 0 : undefined;
-    const arrivalLane = mode === "temporary" ? laneCount - 1 : undefined;
+    const arrivalLane = mode === "temporary" ? (batches?.[0].lanes.at(-1) ?? laneCount - 1) : undefined;
     const arrivalMove = 2;
     const recipes = mode === "orders" ? makeRecipes(typeCount, pairCount, random) : undefined;
     const orders = recipes && randomize(recipes.flatMap(recipe => Array(recipe.goal).fill(recipe.inputs)), random);
     const closeChance = .55 - .34 * stage / (stage + 16);
-    const crossChance = .45 + .48 * stage / (stage + 14);
+    const crossChance = crossLaneChance(stage);
     const picks = [];
     const stack = [];
     const counts = Array(laneCount).fill(0);
@@ -892,19 +985,27 @@
 
     // Generate a legal pickup sequence first. The lanes are reconstructed from it.
     while (unopened || stack.length) {
+      const batch = batches?.find(group => picks.length < group.end);
       const top = stack.at(-1);
       const order = orders?.[unopened - 1];
       const closing = top && (!unopened || stack.length === baseCapacity - 1 ||
+        batch?.end - picks.length <= stack.length ||
         (order && recipes.some(recipe => combineTypes(recipe.inputs, top.open, order[0]))) || random() < closeChance);
-      const available = counts.flatMap((count, lane) => lane === arrivalLane && picks.length < arrivalMove ? [] : [lane]);
-      const smallestLane = Math.min(...available.map(lane => counts[lane]));
-      let choices = available.filter(lane => counts[lane] <= smallestLane + 2);
-      if (closing && choices.length > 1 && random() < crossChance) choices = choices.filter(lane => lane !== top.lane);
-      const lane = choices[Math.floor(random() * choices.length)];
+      let available = (batch?.lanes ?? counts.map((_, lane) => lane))
+        .filter(lane => lane !== arrivalLane || picks.length >= arrivalMove);
+      const empty = available.filter(lane => !counts[lane]);
+      if (batch && batch.end - picks.length === empty.length) available = empty;
+      const lane = chooseDispatchLane(counts, available, closing ? top.lane : undefined, crossChance, random);
       const rackIndex = stack.length - (closing ? 1 : 0);
       let type;
       if (closing) {
-        type = stack.pop().close;
+        const pair = stack.pop();
+        type = pair.close;
+        if (batch && recipes) {
+          batch.recipeGoals ??= Array(recipes.length).fill(0);
+          const recipe = recipes.findIndex(({ inputs }) => combineTypes(inputs, pair.open, type));
+          batch.recipeGoals[recipe]++;
+        }
         if (!firstPairAt.has(type)) firstPairAt.set(type, picks.length + 1);
       } else {
         if (order) {
@@ -926,35 +1027,188 @@
       const [type, turn] = [...firstPairAt].filter(([, pick]) => pick <= 10).at(-1);
       deadline = { type, pickLimit: Math.max(6, turn + (stage >= 20 ? 1 : 2)) };
     }
-    return { mode, picks, laneCount, recipes, deadline, loopLane, arrivalLane, arrivalMove };
+    return { mode, picks, laneCount, recipes, deadline, loopLane, arrivalLane, arrivalMove, batches };
   }
 
-  function assembleLanes(picks, laneCount, loopLane) {
+  function assembleLanes(picks, laneCount, loopLane, batches) {
     const lanes = Array.from({ length: laneCount }, () => []);
+    const rotating = loopLane === undefined ? [] : batches?.map(batch => batch.lanes[0]) ?? [loopLane];
     for (const { lane, type } of picks) {
-      if (lane !== loopLane) lanes[lane].push(type);
+      if (!rotating.includes(lane)) lanes[lane].push(type);
     }
-    if (loopLane === undefined) return lanes;
-    // Reverse each automatic rotation to find the starting order of the loop belt.
-    const loop = lanes[loopLane];
-    for (let i = picks.length - 1; i >= 0; i--) {
-      const { lane, type } = picks[i];
-      if (lane === loopLane) loop.unshift(type);
-      else if (loop.length > 1) loop.unshift(loop.pop());
+    // Rewind the picks for each batch to reconstruct its starting loop order.
+    for (const [batchIndex, loopIndex] of rotating.entries()) {
+      const loop = lanes[loopIndex];
+      const bounds = batches?.[batchIndex];
+      const first = batches?.[batchIndex - 1]?.end ?? 0;
+      for (let i = (bounds?.end ?? picks.length) - 1; i >= first; i--) {
+        const { lane, type } = picks[i];
+        if (lane === loopIndex) loop.unshift(type);
+        else if (loop.length > 1) loop.unshift(loop.pop());
+      }
     }
     return lanes;
   }
 
+  function batchLoopLane(layout, batch) {
+    if (layout.loopLane !== undefined) return batch?.lanes[0] ?? layout.loopLane;
+  }
+
   function campaignLayout(stage, requestedMode = "") {
     if (stage === 0) return tutorialLayout;
-    const { mode, picks, laneCount, recipes, deadline, loopLane, arrivalLane, arrivalMove } =
+    const { mode, picks, laneCount, recipes, deadline, loopLane, arrivalLane, arrivalMove, batches } =
       generateDispatch(stage, requestedMode);
     return {
       stage, mode, title: modeNames.get(mode),
       capacity: mode === "dual" ? 2 : baseCapacity,
-      recipes, deadline, loopLane, arrivalLane, arrivalMove,
-      lanes: assembleLanes(picks, laneCount, loopLane)
+      recipes, deadline, loopLane, arrivalLane, arrivalMove, batches,
+      lanes: assembleLanes(picks, laneCount, loopLane, batches)
     };
+  }
+
+  const difficultySizes = {
+    small: { typeCount: 4, pairCount: 8 },
+    medium: { typeCount: 6, pairCount: 14 },
+    large: { typeCount: 8, pairCount: 26 },
+    late: { typeCount: 15, pairCount: 100 }
+  };
+  const difficultyBands = [
+    { name: "轻松", min: .5, label: "轻松 ≥50%" },
+    { name: "中等", min: .15, label: "中等 15–<50%" },
+    { name: "困难", min: 0, label: "困难 <15%" }
+  ];
+  const difficultySeedCount = 36;
+  const difficultyTrialsPerBoard = 128;
+  const previewTrialsPerBoard = 48;
+  const difficultyReports = new Map();
+
+  function dealBenchmark(witness, laneCount, seed, batches) {
+    const random = stageRandom(seed, 0xb51f295d);
+    const counts = Array(laneCount).fill(0);
+    const allLanes = counts.map((_, lane) => lane);
+    const stack = [];
+    const picks = witness.map((type, index) => {
+      const top = stack.at(-1);
+      const partnerLane = top?.type === type ? top.lane : undefined;
+      const batch = batches?.find(group => index < group.end);
+      const opened = batch?.lanes ?? allLanes;
+      const empty = opened.filter(lane => counts[lane] === 0);
+      const available = (batch?.end ?? witness.length) - index === empty.length ? empty : opened;
+      const lane = chooseDispatchLane(counts, available, partnerLane, crossLaneChance(seed), random);
+      if (partnerLane === undefined) stack.push({ lane, type });
+      else stack.pop();
+      counts[lane]++;
+      return { lane, type };
+    });
+    return assembleLanes(picks, laneCount);
+  }
+
+  function previewChoice(lanes, heads, rack, choices, random) {
+    let best = -Infinity;
+    const tied = [];
+    for (const first of choices) {
+      const type = lanes[first][heads[first]];
+      const match = type === rack.at(-1);
+      const nextRack = match ? rack.slice(0, -1) : [...rack, type];
+      if (nextRack.length >= baseCapacity) continue;
+
+      let score = -Infinity;
+      let hasSecond = false;
+      for (const second of choices) {
+        const following = lanes[second][heads[second] + (second === first ? 1 : 0)];
+        if (following === undefined) continue;
+        hasSecond = true;
+        const joins = following === nextRack.at(-1);
+        const occupied = nextRack.length + (joins ? -1 : 1);
+        if (occupied >= baseCapacity) continue;
+        score = Math.max(score, 8 * (Number(match) + Number(joins)) - occupied);
+      }
+      if (!hasSecond) score = 8 * Number(match) - nextRack.length;
+      if (score < best) continue;
+      if (score > best) tied.length = 0;
+      best = score;
+      tied.push(first);
+    }
+    const options = tied.length ? tied : choices;
+    return options[Math.floor(random() * options.length)];
+  }
+
+  function simulateGreedy(lanes, attempts, seed, batches, previews = false) {
+    const total = lanes.reduce((sum, lane) => sum + lane.length, 0);
+    const indices = lanes.map((_, lane) => lane);
+    let wins = 0, packedTotal = 0, occupiedTurns = 0, directTurns = 0;
+    for (let trial = 0; trial < attempts; trial++) {
+      const random = stageRandom(seed * 257 + trial, 0xa593e811);
+      const heads = lanes.map(() => 0);
+      const rack = [];
+      let packed = 0;
+      for (let turn = 0; turn < total; turn++) {
+        const batch = batches?.find(group => turn < group.end);
+        const choices = [];
+        const matches = [];
+        const last = rack.at(-1);
+        for (const lane of batch?.lanes ?? indices) {
+          const type = lanes[lane][heads[lane]];
+          if (type === undefined) continue;
+          choices.push(lane);
+          if (type === last) matches.push(lane);
+        }
+        if (rack.length) occupiedTurns++;
+        if (matches.length) directTurns++;
+        const available = matches.length ? matches : choices;
+        const lane = previews ? previewChoice(lanes, heads, rack, choices, random)
+          : available[Math.floor(random() * available.length)];
+        const type = lanes[lane][heads[lane]++];
+        if (type === last) {
+          rack.pop();
+          packed += 2;
+        } else {
+          rack.push(type);
+          if (rack.length === baseCapacity) break;
+        }
+        if (batch?.end === turn + 1 && rack.length) break;
+      }
+      if (packed === total) wins++;
+      packedTotal += packed;
+    }
+    return { wins, attempts, packedTotal, occupiedTurns, directTurns, total };
+  }
+
+  function difficultyReport(size) {
+    if (difficultyReports.has(size)) return difficultyReports.get(size);
+    const scale = difficultySizes[size];
+    const staged = planBatches(8, scale.pairCount);
+    const witnesses = Array.from({ length: difficultySeedCount }, (_, index) =>
+      generateDispatch(index + 1, "standard", { ...scale, laneCount: 8 }).picks.map(pick => pick.type));
+    const comparison = [
+      { label: "4 带常开", laneCount: 4 }, { label: "8 带常开", laneCount: 8 },
+      { label: "8 带分批", laneCount: 8, batches: staged }
+    ];
+    const report = comparison.map(({ label, laneCount, batches }) => {
+      const boards = witnesses.map((witness, index) => {
+        const seed = index + 1;
+        const lanes = dealBenchmark(witness, laneCount, seed, batches);
+        const metrics = simulateGreedy(lanes, difficultyTrialsPerBoard, seed, batches);
+        const preview = simulateGreedy(lanes, previewTrialsPerBoard, seed, batches, true);
+        const rate = metrics.wins / metrics.attempts;
+        const band = difficultyBands.find(level => rate >= level.min);
+        return { seed, label, laneCount, lanes, batches, rate, band, metrics, preview };
+      });
+      const groups = difficultyBands.map(band => boards.filter(board => board.band === band)
+        .sort((a, b) => a.rate - b.rate || a.metrics.packedTotal - b.metrics.packedTotal));
+      const sum = key => boards.reduce((total, board) => total + board.metrics[key], 0);
+      const attempts = sum("attempts");
+      const previewAttempts = boards.reduce((total, board) => total + board.preview.attempts, 0);
+      return {
+        label, laneCount, attempts, wins: sum("wins"), groups,
+        direct: sum("directTurns") / sum("occupiedTurns"),
+        progress: sum("packedTotal") / (attempts * scale.pairCount * 2),
+        previewRate: boards.reduce((total, board) => total + board.preview.wins, 0) / previewAttempts,
+        previewProgress: boards.reduce((total, board) => total + board.preview.packedTotal, 0) / (previewAttempts * scale.pairCount * 2)
+      };
+    });
+    difficultyReports.set(size, report);
+    return report;
   }
 
   function shuffleSequence(state, layout, stock, random) {
@@ -963,6 +1217,7 @@
     const recipes = layout.recipes;
     if (recipes) {
       const due = recipes.map(({ goal }, index) => goal - state.packed[index]);
+      if (due.some(goal => goal < 0)) return null;
       const order = [];
       function matchHeld(index) {
         if (index === held.length) return true;
@@ -1265,6 +1520,7 @@
     guideStep: byId("guide-step"), guideCopy: byId("guide-copy"), guideSkip: byId("guide-skip"),
     packed: byId("packed"), target: byId("target"), progress: byId("progress"),
     restart: byId("restart"), undo: byId("undo"), shuffle: byId("shuffle"), sound: byId("sound"),
+    music: byId("music"), musicDescription: byId("music-description"),
     result: byId("result"), resultTitle: byId("result-title"), resultSign: byId("result-sign"),
     resultCopy: byId("result-copy"), next: byId("result-next"), retry: byId("result-retry"),
     resultUndo: byId("result-undo"), resultShuffle: byId("result-shuffle"),
@@ -1275,6 +1531,9 @@
     stagePicker: byId("stage-picker"), openStagePicker: byId("open-stage-picker"),
     stageForm: byId("stage-form"), stageNumber: byId("stage-number"), stageReturn: byId("stage-return"),
     stageMode: byId("stage-mode"),
+    openDifficulty: byId("open-difficulty"), difficulty: byId("difficulty"),
+    difficultyScale: byId("difficulty-scale"), difficultyRows: byId("difficulty-rows"),
+    difficultySamples: byId("difficulty-samples"), difficultyTrials: byId("difficulty-trials"),
     rackBay: byId("rack-bay"), rightRack: byId("right-rack"), rightRackPanel: byId("right-rack-panel"),
     rackSelectors: [byId("choose-left-rack"), byId("choose-right-rack")],
     main: byId("open-main"), openRank: byId("open-rank"),
@@ -1301,6 +1560,11 @@
   let game;
   let audioContext;
   let soundEnabled = false;
+  let musicEnabled = readLocal(musicPreferenceKey) !== false;
+  const musicBuffers = new Map();
+  let musicSource;
+  let musicTarget;
+  let musicRevision = 0;
   let busy = false;
   let pendingReward = null;
 
@@ -1393,13 +1657,16 @@
     flights.forEach(animation => animation.cancel());
     if (dom.result.open) dom.result.close();
     render();
+    renderMusicSetting();
+    syncMusic();
     dom.lanes.scrollTop = 0;
     if (focusPlayer) lanes.find(lane => lane.pickup.tabIndex === 0)?.pickup.focus({ preventScroll: true });
   }
 
-  function start(layout, focusPlayer = false, testing = false) {
+  function start(layout, focusPlayer = false, testing = false,
+                 musicTrack = Math.floor(Math.random() * musicTracks.length)) {
     openRound({
-      layout, testing,
+      layout, testing, musicTrack,
       target: layout.lanes.reduce((total, lane) => total + lane.length / 2, 0),
       lanes: layout.lanes, heads: layout.lanes.map(() => 0), rack: [], packed: parts.map(() => 0),
       history: [], undoUsed: 0, shuffleUsed: false, shiftUsed: false, extraSlots: 0, phase: "playing",
@@ -1411,8 +1678,13 @@
 
   function resumeMain() {
     const profile = activeProfile();
-    if (mainRound?.phase === "playing") openRound(mainRound);
-    else start(campaignLayout(profile.tutorialDone ? profile.bestStage + 1 : 0));
+    if (mainRound?.phase === "playing") {
+      openRound(mainRound);
+    } else {
+      const stage = profile.tutorialDone ? profile.bestStage + 1 : 0;
+      const musicTrack = mainRound?.layout.stage === stage ? mainRound.musicTrack : undefined;
+      start(campaignLayout(stage), false, false, musicTrack);
+    }
   }
 
   function pickCount() {
@@ -1469,6 +1741,9 @@
   function visibleLane(index) {
     const queue = game.lanes[index];
     if (!queue) return false;
+    const batches = game.layout.batches;
+    const batch = activeBatch(batches, game.heads, game.lanes);
+    if (batches && !(batch ?? batches.at(-1)).lanes.includes(index)) return false;
     return index !== game.layout.arrivalLane ||
       (pickCount() >= game.layout.arrivalMove && game.heads[index] < queue.length);
   }
@@ -1524,7 +1799,7 @@
     let subtitle = "", urgent = false;
     dom.mission.dataset.mode = layout.mode;
     dom.missionTitle.textContent = layout.stage > 0 ? "第 " + layout.stage + " 关" : layout.title;
-    if (game.testing) dom.missionTitle.textContent += " · 测试";
+    if (game.testing && !layout.benchmark) dom.missionTitle.textContent += " · 测试";
     switch (layout.mode) {
       case "rush": {
         const { pickLimit, type } = layout.deadline;
@@ -1549,6 +1824,12 @@
       case "shift":
         subtitle = game.shiftUsed ? "换挡带 · 本局换挡已用" : "换挡带 · 点 ↻ 把队首移到队尾";
         break;
+    }
+    if (layout.benchmark) subtitle = "贪心模拟通关率 " + percent(layout.benchmark.rate);
+    if (layout.batches) {
+      const current = activeBatch(layout.batches, game.heads, game.lanes);
+      const batchNumber = current ? layout.batches.indexOf(current) + 1 : layout.batches.length;
+      subtitle = "第 " + batchNumber + "/" + layout.batches.length + " 批" + (subtitle ? " · " + subtitle : "");
     }
     dom.missionSub.textContent = subtitle;
     dom.missionSub.hidden = !subtitle;
@@ -1634,9 +1915,11 @@
     dom.status.dataset.tone = game.message.tone;
 
     dom.lanes.dataset.count = String(game.lanes.length);
-    const dense = String(game.lanes.length >= 5);
+    const dense = String(game.lanes.filter((_, index) => visibleLane(index)).length >= 4);
     dom.machine.dataset.dense = dense;
+    dom.machine.dataset.mode = game.layout.mode;
     dom.lanes.dataset.dense = dense;
+    const loopLane = batchLoopLane(game.layout, activeBatch(game.layout.batches, game.heads, game.lanes));
     lanes.forEach((lane, index) => {
       const queue = game.lanes[index];
       lane.element.hidden = !visibleLane(index);
@@ -1644,7 +1927,7 @@
         lane.pickup.tabIndex = -1;
         return;
       }
-      const loop = index === game.layout.loopLane;
+      const loop = index === loopLane;
       lane.element.dataset.loop = String(loop);
       lane.element.dataset.arrival = String(index === game.layout.arrivalLane);
       const remaining = queue.slice(game.heads[index]);
@@ -1822,8 +2105,9 @@
     if (game !== currentGame) return;
 
     rememberBoard();
+    const previousBatch = activeBatch(game.layout.batches, game.heads, game.lanes);
     game.heads[index]++;
-    const loopLane = game.layout.loopLane;
+    const loopLane = batchLoopLane(game.layout, previousBatch);
     const advancedLane = loopLane !== undefined && loopLane !== index ? rotateLane(loopLane) : null;
     if (match) {
       rack.pop();
@@ -1837,10 +2121,15 @@
 
     const room = capacity() - rack.length;
     const deadline = game.layout.deadline;
+    const batchChanged = previousBatch && previousBatch !== activeBatch(game.layout.batches, game.heads, game.lanes);
     if (room === 0) {
       game.phase = "lost";
       game.loss = "full";
       game.message = { text: "暂存架已满。", tone: "danger" };
+    } else if (batchChanged && (game.rack.length || game.secondRack?.length)) {
+      game.phase = "lost";
+      game.loss = "batch";
+      game.message = { text: "本批还有零件未配对。", tone: "danger" };
     } else if (deadline && !game.packed[deadline.type] && pickCount() >= deadline.pickLimit) {
       game.phase = "lost";
       game.loss = "deadline";
@@ -1854,6 +2143,9 @@
           bestStage: Math.max(profile.bestStage, game.layout.stage)
         }));
       }
+    } else if (batchChanged) {
+      game.message = { text: "下一批已入场", tone: "" };
+      dom.lanes.scrollTop = 0;
     } else if (!match && room === 1 && !game.secondRack) {
       game.message = { text: "仅剩 1 格", tone: "warning" };
     }
@@ -1910,7 +2202,7 @@
     if (!canShuffle() || dom.reward.open) return;
     const failed = game.phase === "lost";
     const state = failed ? game.history.at(-1) : snapshot();
-    const rearranged = state && shuffledLanes(state, game.layout);
+    const rearranged = state && shuffleActiveBatch(state, game.layout);
     if (!rearranged) {
       const message = "当前没有可用的打乱方案";
       if (dom.result.open) {
@@ -1931,6 +2223,22 @@
       game.history.length = 0;
       resumeAfterTool("已打乱");
     });
+  }
+
+  function shuffleActiveBatch(state, layout) {
+    const batch = activeBatch(layout.batches, state.heads, state.lanes);
+    if (!batch) return shuffledLanes(state, layout);
+    const allowed = new Set(batch.lanes);
+    const partial = state.lanes.map((queue, index) => allowed.has(index) ? queue : queue.slice(0, state.heads[index]));
+    const recipes = layout.recipes?.map((recipe, index) => {
+      const goal = layout.batches.slice(0, layout.batches.indexOf(batch) + 1)
+        .reduce((sum, group) => sum + (group.recipeGoals?.[index] ?? 0), 0);
+      return { ...recipe, goal };
+    });
+    const rearranged = shuffledLanes({ ...state, lanes: partial }, {
+      ...layout, recipes, loopLane: batchLoopLane(layout, batch)
+    });
+    return rearranged?.map((queue, index) => allowed.has(index) ? queue : state.lanes[index]);
   }
 
   function unlockSlot() {
@@ -1955,6 +2263,9 @@
       dom.resultCopy.textContent = game.layout.mode === "tutorial"
         ? "接下来，试试自己安排取件顺序。"
         : "已装箱 " + game.target * 2 + " 个零件。";
+    } else if (game.loss === "batch") {
+      dom.resultTitle.textContent = "本批还有零件未配对";
+      dom.resultCopy.textContent = "清空暂存架后，才能接下一批。";
     } else if (game.loss === "deadline") {
       dom.resultTitle.textContent = "急单超时";
       dom.resultCopy.textContent = "本轮未能在限额内配对" + parts[game.layout.deadline.type].name + "。";
@@ -1965,7 +2276,8 @@
       dom.resultCopy.textContent = "已装箱 " + packed * 2 + " / " + game.target * 2 + " 个。";
     }
     dom.next.hidden = !won;
-    dom.next.textContent = game.layout.mode === "tutorial" ? "开始闯关" : "下一关";
+    dom.next.textContent = game.layout.benchmark ? "选其他样关"
+      : game.layout.mode === "tutorial" ? "开始闯关" : "下一关";
     dom.resultUndo.hidden = !canUndo();
     dom.resultUndo.textContent = game.undoUsed ? "撤回一步 ▶" : "免费撤回";
     dom.resultShuffle.hidden = !canShuffle();
@@ -2011,6 +2323,65 @@
     dom.rankEmpty.hidden = !dom.rankEmpty.textContent;
   }
 
+  function percent(rate) {
+    return (100 * rate).toFixed(1) + "%";
+  }
+
+  function playDifficultySample(board) {
+    dom.difficulty.close();
+    start({
+      stage: 0, mode: "standard", capacity: baseCapacity, lanes: board.lanes, batches: board.batches,
+      title: board.label + " · " + board.band.name + "样关", benchmark: { rate: board.rate }
+    }, true, true);
+  }
+
+  function renderDifficulty() {
+    const report = difficultyReport(dom.difficultyScale.value);
+    const metrics = [
+      ["贪心通关率", group => percent(group.wins / group.attempts)],
+      ["看两步通关", group => percent(group.previewRate)],
+      ["看两步装箱", group => percent(group.previewProgress)],
+      ["架尾可直配", group => percent(group.direct)],
+      ["贪心装箱", group => percent(group.progress)],
+      ...difficultyBands.map(({ label }, index) => [label, group => group.groups[index].length + " 关"])
+    ];
+    dom.difficultyRows.replaceChildren(...metrics.map(([label, format]) => {
+      const row = document.createElement("tr");
+      const name = document.createElement("th");
+      name.scope = "row";
+      name.textContent = label;
+      row.append(name);
+      for (const group of report) {
+        const cell = document.createElement("td");
+        cell.textContent = format(group);
+        row.append(cell);
+      }
+      return row;
+    }));
+    dom.difficultyTrials.textContent = difficultySeedCount + " 道对照题 · 每题贪心 " + difficultyTrialsPerBoard + " 次、看两步 " + previewTrialsPerBoard + " 次";
+    dom.difficultySamples.replaceChildren(...difficultyBands.flatMap((_, index) => report.flatMap(group => {
+      const samples = group.groups[index];
+      const board = samples[Math.floor(samples.length / 2)];
+      if (!board) return [];
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "control";
+      button.textContent = board.label + " · " + board.band.name;
+      const detail = document.createElement("small");
+      detail.textContent = "模拟通关 " + percent(board.rate);
+      button.append(detail);
+      button.addEventListener("click", () => playDifficultySample(board));
+      return [button];
+    })));
+  }
+
+  function openDifficulty() {
+    if (dom.stagePicker.open) dom.stagePicker.close();
+    if (dom.result.open) dom.result.close();
+    renderDifficulty();
+    dom.difficulty.showModal();
+  }
+
   function renderProfileSettings() {
     const player = activeProfile();
     dom.profilePicker.replaceChildren(...profileStore.profiles.map(profile => {
@@ -2034,6 +2405,86 @@
     void refreshNetworkRegion();
     renderRanking();
     renderProfileSettings();
+  }
+
+  async function resumeAudio() {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return null;
+    if (!audioContext) {
+      audioContext = new Audio();
+      audioContext.addEventListener("statechange", syncMusic);
+    }
+    if (audioContext.state !== "running") await audioContext.resume();
+    return audioContext;
+  }
+
+  function renderMusicSetting() {
+    dom.music.setAttribute("aria-pressed", String(musicEnabled));
+    dom.musicDescription.hidden = !musicEnabled;
+    dom.musicDescription.textContent = "本关配乐 · " + musicTracks[game.musicTrack].title;
+  }
+
+  function stopMusic() {
+    if (!musicSource) return;
+    const { source, gain } = musicSource;
+    const now = audioContext.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, now + .06);
+    source.stop(now + .07);
+    musicSource = undefined;
+  }
+
+  async function playMusic(index, revision) {
+    try {
+      if (!musicBuffers.has(index)) {
+        const field = musicTracks[index].audio;
+        let payload;
+        if (/^https?:|^audio\//.test(field)) {
+          payload = await (await fetch(field)).arrayBuffer();
+        } else {
+          payload = Uint8Array.from(atob(field), char => char.charCodeAt(0)).buffer;
+        }
+        musicBuffers.set(index, audioContext.decodeAudioData(payload));
+      }
+      const buffer = await musicBuffers.get(index);
+      if (revision !== musicRevision || document.hidden || audioContext.state !== "running") return;
+      const source = audioContext.createBufferSource();
+      const gain = audioContext.createGain();
+      const now = audioContext.currentTime;
+      source.buffer = buffer;
+      source.loop = true;
+      source.loopEnd = Math.min(buffer.duration, musicTracks[index].seconds);
+      source.connect(gain);
+      gain.connect(audioContext.destination);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(.52, now + .19);
+      source.addEventListener("ended", () => {
+        source.disconnect();
+        gain.disconnect();
+      }, { once: true });
+      source.start();
+      musicSource = { source, gain };
+    } catch {
+      musicBuffers.delete(index);
+      if (revision === musicRevision) musicTarget = undefined;
+    }
+  }
+
+  function syncMusic() {
+    const index = musicEnabled && !document.hidden && audioContext?.state === "running"
+      ? game?.musicTrack : undefined;
+    if (index === musicTarget) return;
+    musicTarget = index;
+    musicRevision++;
+    stopMusic();
+    if (index !== undefined) void playMusic(index, musicRevision);
+  }
+
+  function activateMusic() {
+    if (!musicEnabled) return;
+    if (audioContext?.state === "running") syncMusic();
+    else void resumeAudio().then(syncMusic).catch(() => {});
   }
 
   function playSound(kind) {
@@ -2112,6 +2563,8 @@
     dom.stagePicker.close();
     resumeMain();
   });
+  dom.openDifficulty.addEventListener("click", openDifficulty);
+  dom.difficultyScale.addEventListener("change", renderDifficulty);
   dom.replayTutorial.addEventListener("click", () => {
     dom.help.close();
     start(campaignLayout(0), true);
@@ -2163,25 +2616,30 @@
     if (soundEnabled) {
       soundEnabled = false;
     } else {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (!Audio) {
-        dom.sound.textContent = "音效不可用";
-        dom.sound.disabled = true;
-        return;
-      }
       try {
-        audioContext ??= new Audio();
-        await audioContext.resume();
-        soundEnabled = true;
-        playSound("match");
+        soundEnabled = Boolean(await resumeAudio());
+        if (soundEnabled) playSound("match");
       } catch {
         soundEnabled = false;
       }
     }
     dom.sound.setAttribute("aria-pressed", String(soundEnabled));
   });
+  dom.music.addEventListener("click", () => {
+    musicEnabled = !musicEnabled;
+    try {
+      localStorage.setItem(musicPreferenceKey, JSON.stringify(musicEnabled));
+    } catch {
+      // The preference still applies to the current page.
+    }
+    renderMusicSetting();
+    if (musicEnabled) activateMusic();
+    else syncMusic();
+  });
+  document.addEventListener("click", activateMusic, { capture: true });
+  document.addEventListener("visibilitychange", syncMusic);
   function restart() {
-    start(game.layout, true, game.testing);
+    start(game.layout, true, game.testing, game.musicTrack);
   }
 
   dom.restart.addEventListener("click", restart);
@@ -2195,6 +2653,10 @@
   });
   dom.retry.addEventListener("click", restart);
   dom.next.addEventListener("click", () => {
+    if (game.layout.benchmark) {
+      openDifficulty();
+      return;
+    }
     const stage = game.layout.stage || activeProfile().bestStage;
     start(campaignLayout(stage + 1), true, game.testing);
   });
