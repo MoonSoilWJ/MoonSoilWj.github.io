@@ -363,6 +363,12 @@
   /* 零件分拣站：暖橙（区分于其余冷色系） */
   .card[data-brand="game"]{ --brand:#e8894a; --brand-rgb:232,137,74; }
 
+  /* 译录云 - 电子书翻译：青绿 */
+  .card[data-brand="ebook"]{ --brand:#2dd4a7; --brand-rgb:45,212,167; }
+
+  /* 译录云 - 音频字幕：玫红 */
+  .card[data-brand="subtitle"]{ --brand:#f472b6; --brand-rgb:244,114,182; }
+
   /* 宽卡内部改为左右排布，避免说明文字过宽 */
   .card.is-wide .d{max-width:62ch}
 
@@ -522,6 +528,37 @@
       <div class="t">零件分拣站</div>
       <div class="s">Web Game · 浏览器小游戏</div>
       <div class="d">一款传送带分拣休闲游戏：点取件口取下零件，新来的只跟暂存架最右端配对，清空传送带即过关——配错或急单超时会结束本轮。含测试选关与玩家排行，手机电脑都能玩，打开即玩无需安装。</div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></span>
+    </a>
+
+    <a class="card" href="https://duwenjie.site/gw/upload" data-brand="ebook" data-i="5">
+      <span class="edge"></span>
+      <span class="num">06</span>
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 6.5C10.5 5 8 4.5 4 4.5V19c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2V4.5c-4 0-6.5.5-8 2z"/>
+          <path d="M12 6.5V21"/>
+          <path d="M6.5 9.5h3M14.5 9.5h3M6.5 13h3M14.5 13h3"/>
+        </svg>
+      </div>
+      <div class="t">电子书整本翻译</div>
+      <div class="s">译录云 · EPUB / TXT / PDF</div>
+      <div class="d">上传整本电子书，自动翻译并保留章节排版，直接下载译文。支持 EPUB / TXT / PDF（≤150MB），MOBI 可先用 Calibre 转成 EPUB。</div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></span>
+    </a>
+
+    <a class="card" href="https://duwenjie.site/gw/upload" data-brand="subtitle" data-i="6">
+      <span class="edge"></span>
+      <span class="num">07</span>
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 11v2M8 7v10M12 4v16M16 8v8M20 11v2"/>
+          <rect x="3" y="19" width="18" height="3" rx="1.2" fill="currentColor" stroke="none" opacity=".35"/>
+        </svg>
+      </div>
+      <div class="t">音频提取字幕</div>
+      <div class="s">译录云 · 音频转文字</div>
+      <div class="d">上传录音或视频，自动生成逐字稿与字幕文本。支持 mp3 / wav / m4a / aac / flac / mp4，最大 1GB、时长 12 小时。</div>
       <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></span>
     </a>
 
